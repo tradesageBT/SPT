@@ -5,7 +5,7 @@ Proxies to ESPN's unofficial API using the user's session cookies.
 import re
 import json
 import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 
 router = APIRouter(prefix="/api/espn-draft")
 
@@ -252,8 +252,10 @@ def _compute_auction_values(players: list[dict], budget: int, num_teams: int, ro
 @router.get("/state")
 async def get_espn_draft_state(
     league_id: str = Query(...),
-    espn_s2: str = Query(...),
-    swid: str = Query(...),
+    # ESPN session cookies travel in headers, never the URL: URLs end up in
+    # access logs, the events table and browser history.
+    espn_s2: str = Header(..., alias="X-ESPN-S2"),
+    swid: str = Header(..., alias="X-ESPN-SWID"),
     season: int = Query(2025),
     my_slot: int = Query(1),
     budget: int = Query(200),

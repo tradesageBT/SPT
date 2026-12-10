@@ -1,7 +1,8 @@
+import hmac
 import os
 import time
 import traceback
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
@@ -84,7 +85,7 @@ async def log_requests(request: Request, call_next):
             "path": path,
             "status": response.status_code,
             "ms": ms,
-            "query": str(request.query_params) or None,
+            "query": logger.redact_query(request.query_params),
         }, ip=ip)
 
     return response
@@ -100,7 +101,20 @@ async def health():
         return {"status": "error", "db": str(e)}
 
 
-@app.get("/api/admin/events")
+def require_admin(x_admin_token: str | None = Header(None)):
+    """
+    Admin endpoints expose request logs and IPs, so they need a shared secret.
+    Set ADMIN_TOKEN in the Render environment and send it as X-Admin-Token.
+    With no ADMIN_TOKEN configured the endpoints are simply unavailable.
+    """
+    expected = os.environ.get("ADMIN_TOKEN")
+    if not expected:
+        raise HTTPException(status_code=404, detail="Not found")
+    if not x_admin_token or not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(status_code=401, detail="Admin token required")
+
+
+@app.get("/api/admin/events", dependencies=[Depends(require_admin)])
 async def get_events(limit: int = 200, event: str | None = None):
     with db() as conn:
         if event:
@@ -116,7 +130,7 @@ async def get_events(limit: int = 200, event: str | None = None):
     return rows
 
 
-@app.get("/api/admin/summary")
+@app.get("/api/admin/summary", dependencies=[Depends(require_admin)])
 async def get_summary():
     with db() as conn:
         leagues_viewed = conn.execute(

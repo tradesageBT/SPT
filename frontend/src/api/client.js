@@ -1,7 +1,7 @@
 const BASE = '/api'
 
-async function request(path) {
-  const res = await fetch(`${BASE}${path}`)
+async function request(path, headers) {
+  const res = await fetch(`${BASE}${path}`, headers ? { headers } : undefined)
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }))
     // FastAPI validation errors return `detail` as an array of objects, which
@@ -60,8 +60,9 @@ export const api = {
   getRecentTrades: (leagueId) => request(`/leagues/${leagueId}/recent-transactions`),
   getDraftState: (leagueId) => request(`/leagues/${leagueId}/draft`),
   getEspnDraftState: (leagueId, espnS2, swid, season, mySlot, budget) => {
-    const p = new URLSearchParams({ league_id: leagueId, espn_s2: espnS2, swid, season, my_slot: mySlot, budget })
-    return request(`/espn-draft/state?${p}`)
+    // The ESPN cookies go in headers so they never land in a URL or a log.
+    const p = new URLSearchParams({ league_id: leagueId, season, my_slot: mySlot, budget })
+    return request(`/espn-draft/state?${p}`, { 'X-ESPN-S2': espnS2, 'X-ESPN-SWID': swid })
   },
   searchPlayers: (q = '', limit = 20, mode = 'redraft') =>
     request(`/espn-draft/players/search?q=${encodeURIComponent(q)}&limit=${limit}&mode=${mode}`),
