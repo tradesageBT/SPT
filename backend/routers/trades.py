@@ -3,6 +3,7 @@ import json
 import time
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from database import db
 from trade_engine import generate_all_trades, generate_trades_between, categorize_players, compute_trade_breakdown
@@ -262,7 +263,9 @@ async def get_all_trade_ideas(
             ))
         return all_trades
 
-    result = _run_generation(expand_mode)
+    # Off the event loop: generation is CPU-bound and would stall every other
+    # request (auction rooms poll every few seconds) while it runs.
+    result = await run_in_threadpool(_run_generation, expand_mode)
 
     if excluded_ids:
         result = [t for t in result if not any(p.get("sleeper_id") in excluded_ids for p in t["a_gives"] + t["b_gives"])]
@@ -271,7 +274,7 @@ async def get_all_trade_ideas(
         result = [t for t in result if _trade_has_player(t, force_player_id)]
         # Auto-escalate once if still thin — avoids double-running in normal cases
         if len(result) < 5 and not expand_mode:
-            result_expanded = [t for t in _run_generation(True) if _trade_has_player(t, force_player_id)]
+            result_expanded = [t for t in await run_in_threadpool(_run_generation, True) if _trade_has_player(t, force_player_id)]
             seen = {tuple(sorted(x["sleeper_id"] for x in t["a_gives"] + t["b_gives"])) for t in result}
             for t in result_expanded:
                 key = tuple(sorted(x["sleeper_id"] for x in t["a_gives"] + t["b_gives"]))

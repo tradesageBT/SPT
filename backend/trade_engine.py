@@ -2,6 +2,7 @@
 Smash / Pass / Trash categorization and trade idea generation.
 """
 from collections import defaultdict
+from bisect import bisect_left, bisect_right
 from itertools import combinations
 
 SMASH_VALUE = 4000
@@ -96,6 +97,27 @@ def _build_roster_state(team_profile: dict):
     return starters, bench, slots
 
 
+# Trade generation calls compute_trade_breakdown hundreds of thousands of times
+# against the same dozen rosters, and rebuilding each roster's state from its
+# full player list was ~60% of the runtime. Keyed by object identity; the stored
+# profile reference makes a recycled id() impossible to mistake for a hit.
+_ROSTER_STATE_CACHE: dict[int, tuple] = {}
+_ROSTER_STATE_CACHE_MAX = 256
+
+
+def _cached_roster_state(team_profile: dict):
+    hit = _ROSTER_STATE_CACHE.get(id(team_profile))
+    if hit is not None and hit[0] is team_profile:
+        return hit[1]
+    starters, bench, slots = _build_roster_state(team_profile)
+    starter_set = {p["sleeper_id"] for p in team_profile.get("players", []) if p.get("is_starter")}
+    state = (starters, bench, slots, starter_set)
+    if len(_ROSTER_STATE_CACHE) >= _ROSTER_STATE_CACHE_MAX:
+        _ROSTER_STATE_CACHE.clear()
+    _ROSTER_STATE_CACHE[id(team_profile)] = (team_profile, state)
+    return state
+
+
 def compute_trade_breakdown(
     team_profile: dict,
     gives: list[dict],
@@ -112,14 +134,14 @@ def compute_trade_breakdown(
       lineup_delta    – net change in starting lineup value after simulation
                         (accounts for bench fill-ins when starters leave)
     """
-    starters, bench, slots = _build_roster_state(team_profile)
+    base_starters, base_bench, slots, starter_set = _cached_roster_state(team_profile)
+    # Copies: the simulation below mutates these lists.
+    starters: dict[str, list[int]] = defaultdict(list, {k: list(v) for k, v in base_starters.items()})
+    bench:    dict[str, list[int]] = defaultdict(list, {k: list(v) for k, v in base_bench.items()})
 
     # Categorise given players before touching the roster
     starters_lost = 0
     bench_lost    = 0
-
-    # Build a lookup of who is currently a starter by position+value
-    starter_set = {p["sleeper_id"] for p in team_profile.get("players", []) if p.get("is_starter")}
 
     for p in gives:
         if p.get("position") not in SKILL_POS:
@@ -306,54 +328,93 @@ def generate_trades_between(
             "reason": reason,
         }
 
+    # Packages are enumerated against value-sorted indexes: for each package on
+    # one side, bisect finds the slice of the other side within the fairness
+    # band instead of testing every combination. Matches are visited in their
+    # original order so the output (and its tie-breaking) is unchanged.
+    #
+    # With a forced player only packages containing them are built; the caller
+    # throws every other trade away, and skipping them is most of the saving.
+    def _singles(pool):
+        if force_player_id is None:
+            return [[x] for x in pool]
+        return [[x] for x in pool if x.get("sleeper_id") == force_player_id]
+
+    def _pairs(pool):
+        pairs = [list(c) for c in combinations(pool, 2)]
+        if force_player_id is None:
+            return pairs
+        return [c for c in pairs if any(x.get("sleeper_id") == force_player_id for x in c)]
+
+    forced_on_a = force_player_id is not None and any(x.get("sleeper_id") == force_player_id for x in tradeable_a)
+    forced_on_b = force_player_id is not None and any(x.get("sleeper_id") == force_player_id for x in tradeable_b)
+    if force_player_id is not None and not (forced_on_a or forced_on_b):
+        sing_a = pair_a = sing_b = pair_b = []
+    else:
+        all_sing_a = [[x] for x in tradeable_a]
+        all_sing_b = [[x] for x in tradeable_b]
+        all_pair_a = [list(c) for c in combinations(tradeable_a, 2)]
+        all_pair_b = [list(c) for c in combinations(tradeable_b, 2)]
+        # The forced player's side is restricted; the other side stays full.
+        sing_a = _singles(tradeable_a) if forced_on_a else all_sing_a
+        pair_a = _pairs(tradeable_a) if forced_on_a else all_pair_a
+        sing_b = _singles(tradeable_b) if forced_on_b else all_sing_b
+        pair_b = _pairs(tradeable_b) if forced_on_b else all_pair_b
+
+    def _index(packages, value_of):
+        vals = [value_of(pk) for pk in packages]
+        order = sorted(range(len(packages)), key=lambda i: vals[i])
+        return [vals[i] for i in order], order
+
+    def _matches(v, index):
+        """Original positions of packages whose value is fair against v."""
+        sorted_vals, order = index
+        # |v - w| / max(v, w) <= pct  <=>  v*(1-pct) <= w <= v/(1-pct)
+        lo = v * (1 - fairness_pct)
+        hi = v / (1 - fairness_pct) if fairness_pct < 1 else float("inf")
+        i = bisect_left(sorted_vals, lo - 1e-9)
+        j = bisect_right(sorted_vals, hi + 1e-9)
+        return sorted(order[i:j])
+
+    def _gen(left, right, value_left, value_right, reason_fn):
+        index = _index(right, value_right)
+        for gl in left:
+            vl = value_left(gl)
+            for k in _matches(vl, index):
+                gr = right[k]
+                if not _is_fair(vl, value_right(gr), fairness_pct):
+                    continue  # guard the float edges of the bisect window
+                t = _build_trade(gl, gr, reason_fn(gl, gr))
+                if t:
+                    trades.append(t)
+
+    raw = lambda pk: pk[0]["fc_value"]
+    eff = _effective_value
+
     # --- 1-for-1 ---
-    for pa in tradeable_a:
-        for pb in tradeable_b:
-            if not _is_fair(pa["fc_value"], pb["fc_value"], fairness_pct):
-                continue
-            pos_a = pa.get("position", "")
-            pos_b = pb.get("position", "")
-            t = _build_trade(
-                [pa], [pb],
-                f"1-for-1: {team_a['display_name']} {pos_a} ↔ {team_b['display_name']} {pos_b}",
-            )
-            if t:
-                trades.append(t)
+    _gen(sing_a, sing_b, raw, raw,
+         lambda ga, gb: f"1-for-1: {team_a['display_name']} {ga[0].get('position', '')} ↔ {team_b['display_name']} {gb[0].get('position', '')}")
 
     # --- 2-for-1 ---
-    for pa1, pa2 in combinations(tradeable_a, 2):
-        for pb in tradeable_b:
-            if not _is_fair(_effective_value([pa1, pa2]), pb["fc_value"], fairness_pct):
-                continue
-            t = _build_trade(
-                [pa1, pa2], [pb],
-                f"2-for-1: {team_a['display_name']} consolidates depth",
-            )
-            if t:
-                trades.append(t)
+    _gen(pair_a, sing_b, eff, raw,
+         lambda ga, gb: f"2-for-1: {team_a['display_name']} consolidates depth")
 
-    for pb1, pb2 in combinations(tradeable_b, 2):
-        for pa in tradeable_a:
-            if not _is_fair(pa["fc_value"], _effective_value([pb1, pb2]), fairness_pct):
+    # B's pairs for one of A's singles. Iterated pair-major in the original, so
+    # keep that order: for each B pair, the fair A singles.
+    index_a1 = _index(sing_a, raw)
+    for gb in pair_b:
+        vb = eff(gb)
+        for k in _matches(vb, index_a1):
+            ga = sing_a[k]
+            if not _is_fair(raw(ga), vb, fairness_pct):
                 continue
-            t = _build_trade(
-                [pa], [pb1, pb2],
-                f"2-for-1: {team_b['display_name']} consolidates depth",
-            )
+            t = _build_trade(ga, gb, f"2-for-1: {team_b['display_name']} consolidates depth")
             if t:
                 trades.append(t)
 
     # --- 2-for-2 ---
-    for pa1, pa2 in combinations(tradeable_a, 2):
-        for pb1, pb2 in combinations(tradeable_b, 2):
-            if not _is_fair(_effective_value([pa1, pa2]), _effective_value([pb1, pb2]), fairness_pct):
-                continue
-            t = _build_trade(
-                [pa1, pa2], [pb1, pb2],
-                f"2-for-2: {team_a['display_name']} ↔ {team_b['display_name']}",
-            )
-            if t:
-                trades.append(t)
+    _gen(pair_a, pair_b, eff, eff,
+         lambda ga, gb: f"2-for-2: {team_a['display_name']} ↔ {team_b['display_name']}")
 
     # --- Pick for player (rebuilder ↔ win-now; skip when picks already in pool) ---
     if not include_picks and not effective_force:
