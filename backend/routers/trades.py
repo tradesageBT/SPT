@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from database import db
-from trade_engine import generate_all_trades, generate_trades_between, categorize_players, compute_trade_breakdown
+from trade_engine import generate_all_trades, generate_trades_between, categorize_players, compute_trade_breakdown, _effective_value
 import sleeper_client
 import cache_manager
 import logger
@@ -29,8 +29,17 @@ def _load_profiles(league_id: str) -> list[dict]:
             "SELECT * FROM teams WHERE sleeper_league_id = ? ORDER BY total_value DESC",
             (league_id,),
         ).fetchall()
+        league = conn.execute(
+            "SELECT roster_positions FROM leagues WHERE sleeper_league_id = ?",
+            (league_id,),
+        ).fetchone()
     if not rows:
         raise HTTPException(status_code=404, detail="League not synced yet")
+
+    try:
+        roster_positions = json.loads((league or {}).get("roster_positions") or "[]")
+    except (TypeError, ValueError):
+        roster_positions = []
 
     profiles = []
     for row in rows:
@@ -40,6 +49,7 @@ def _load_profiles(league_id: str) -> list[dict]:
         roster_data = json.loads(d.get("roster_data") or "{}")
         d["players"] = roster_data.get("players", [])
         d["picks"] = roster_data.get("picks", [])
+        d["roster_positions"] = roster_positions
         profiles.append(d)
 
     return profiles
@@ -90,6 +100,10 @@ async def evaluate_trade(league_id: str, body: TradeEvalRequest):
 
     value_a = sum(x["fc_value"] for x in a_gives)
     value_b = sum(x["fc_value"] for x in b_gives)
+    # The verdict uses consolidation-adjusted value, the same measure the trade
+    # ideas use for fairness, so two mid players don't "beat" one star.
+    eff_a = _effective_value(a_gives)
+    eff_b = _effective_value(b_gives)
 
     def _avg_age(items):
         ages = [x["age"] for x in items if x.get("position") != "PK" and x.get("age")]
@@ -97,7 +111,7 @@ async def evaluate_trade(league_id: str, body: TradeEvalRequest):
 
     lineup_delta_a = breakdown_a["lineup_delta"]
     lineup_delta_b = breakdown_b["lineup_delta"]
-    value_diff = value_a - value_b  # positive = A gives more raw value
+    value_diff = eff_a - eff_b  # positive = A gives more (adjusted) value
 
     # Winner: raw value is primary (who received more assets); lineup delta is
     # tiebreak for value-close trades (e.g. swapping surplus positions).
@@ -124,6 +138,8 @@ async def evaluate_trade(league_id: str, body: TradeEvalRequest):
         "value_a_gives": value_a,
         "value_b_gives": value_b,
         "value_delta": abs(value_diff),
+        "effective_value_a_gives": eff_a,
+        "effective_value_b_gives": eff_b,
         "lineup_delta_a": lineup_delta_a,
         "lineup_delta_b": lineup_delta_b,
         "breakdown_a": breakdown_a,
