@@ -446,8 +446,7 @@ async def get_recent_transactions(league_id: str):
     ]
     recent = sorted(all_txns, key=lambda t: t.get("created") or 0, reverse=True)[:40]
 
-    players_cache = cache_manager.get_cached_players()
-    picks_cache = cache_manager.get_cached_picks()
+    players_cache, picks_cache = cache_manager.league_values(league_id)
     result = []
 
     for txn in recent:

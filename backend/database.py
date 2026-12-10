@@ -166,6 +166,47 @@ def init_db():
             CREATE UNIQUE INDEX IF NOT EXISTS yahoo_tokens_session_id_idx ON yahoo_tokens(session_id);
         """)
 
+    # Values per scoring format. players_cache/picks_cache hold one format at a
+    # time, so two leagues with different PPR or QB settings kept overwriting each
+    # other and a league could be valued with the other league's numbers. These
+    # tables keep every format side by side, keyed by cache_manager.fmt_key().
+    try:
+        with db() as conn:
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS players_cache_fmt (
+                    fmt                  TEXT NOT NULL,
+                    sleeper_id           TEXT NOT NULL,
+                    name                 TEXT,
+                    position             TEXT,
+                    nfl_team             TEXT,
+                    age                  REAL,
+                    years_exp            INTEGER,
+                    fc_value             INTEGER DEFAULT 0,
+                    redraft_value        INTEGER DEFAULT 0,
+                    overall_rank         INTEGER,
+                    pos_rank             INTEGER,
+                    redraft_overall_rank INTEGER,
+                    redraft_pos_rank     INTEGER,
+                    ppr                  REAL,
+                    num_qbs              INTEGER,
+                    last_updated         TEXT,
+                    PRIMARY KEY (fmt, sleeper_id)
+                );
+
+                CREATE TABLE IF NOT EXISTS picks_cache_fmt (
+                    fmt             TEXT NOT NULL,
+                    pick_key        TEXT NOT NULL,
+                    season          INTEGER,
+                    round           INTEGER,
+                    subtype         TEXT,
+                    fc_value        INTEGER DEFAULT 0,
+                    last_updated    TEXT,
+                    PRIMARY KEY (fmt, pick_key)
+                );
+            """)
+    except Exception as exc:
+        print(f"[STARTUP] per-format value tables unavailable ({exc}); using the shared cache")
+
     # Shared auction rooms. Deliberately isolated in its own transaction and
     # try/except: init_db() runs at startup and a raise here would stop the whole
     # app from booting, taking down features that have nothing to do with this.

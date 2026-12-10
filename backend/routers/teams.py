@@ -42,7 +42,7 @@ async def get_team(league_id: str, roster_id: int):
     roster_data = team.get("roster_data") or {}
 
     # Attach full player data from cache
-    players_cache = cache_manager.get_cached_players()
+    players_cache, _ = cache_manager.league_values(league_id)
     enriched = roster_data.get("players", [])
     for p in enriched:
         cached = players_cache.get(p["sleeper_id"], {})

@@ -101,28 +101,28 @@ async def _sync_league(league_id: str, force: bool = False, background_tasks: Ba
     scoring = league_info.get("scoring_settings", {})
     ppr = float(scoring.get("rec", 1.0))          # 0, 0.5, or 1.0
     tep = float(scoring.get("bonus_rec_te", 0.0)) # TE premium (0, 0.25, 0.5, 1.0)
-    # FantasyCalc doesn't have a TEP param, but ppr already captures most of the
-    # TE value signal. We store tep so we can show it in the UI.
+    # FantasyCalc has no TEP param; cache_manager.apply_tep adjusts TE values.
 
-    # Player cache: if stale, only block when the cache is completely empty.
-    # If we have existing data, serve it immediately and refresh in background
-    # to avoid blocking the sync on a 10-30s FantasyCalc+Sleeper fetch cycle
-    # (which can push the total request time past Render's 60s timeout).
-    players_cache = cache_manager.get_cached_players()
-    picks_cache = cache_manager.get_cached_picks()
+    # Values for this league's own scoring format. A format we've never fetched
+    # blocks once (two parallel FantasyCalc calls, a few seconds) — serving
+    # another format's numbers instead is what made superflex leagues show 1QB
+    # values for an hour. A format that's only past its daily TTL is served as-is
+    # and refreshed in the background.
+    fmt_state = cache_manager.format_cache_state(num_qbs=num_qbs, ppr=ppr)
+    if fmt_state == "missing" or (fmt_state == "stale" and background_tasks is None):
+        try:
+            await cache_manager.refresh_cache(num_qbs=num_qbs, ppr=ppr)
+        except Exception as exc:
+            # FantasyCalc down: get_cached_players falls back to the shared
+            # cache below, which beats failing the whole sync.
+            print(f"[SYNC] value refresh for {cache_manager.fmt_key(num_qbs, ppr)} failed: {exc}")
+    elif fmt_state == "stale":
+        background_tasks.add_task(cache_manager.refresh_cache, num_qbs=num_qbs, ppr=ppr)
 
-    if cache_manager.players_cache_is_stale(ppr=ppr, num_qbs=num_qbs):
-        if not players_cache:
-            # Cache is completely empty — must block and fetch before computing profiles
-            await cache_manager.refresh_cache(num_qbs=num_qbs, ppr=ppr)
-            players_cache = cache_manager.get_cached_players()
-            picks_cache = cache_manager.get_cached_picks()
-        elif background_tasks is not None:
-            background_tasks.add_task(cache_manager.refresh_cache, num_qbs=num_qbs, ppr=ppr)
-        else:
-            await cache_manager.refresh_cache(num_qbs=num_qbs, ppr=ppr)
-            players_cache = cache_manager.get_cached_players()
-            picks_cache = cache_manager.get_cached_picks()
+    players_cache = cache_manager.apply_tep(
+        cache_manager.get_cached_players(num_qbs=num_qbs, ppr=ppr), tep
+    )
+    picks_cache = cache_manager.get_cached_picks(num_qbs=num_qbs, ppr=ppr)
 
     current_season = int(league_info.get("season", 2026))
     draft_rounds = league_info.get("settings", {}).get("draft_rounds", 4)
@@ -333,7 +333,7 @@ async def get_draft_state(league_id: str):
         sleeper_client.get_draft_picks(draft_id),
     )
 
-    players_cache = cache_manager.get_cached_players()
+    players_cache, _ = cache_manager.league_values(league_id)
     picked_ids = {str(p.get("player_id")) for p in picks}
 
     slot_to_roster = draft_detail.get("slot_to_roster_id") or {}
@@ -582,7 +582,7 @@ async def get_player_history(league_id: str, player_id: str):
         and (player_id in (t.get("adds") or {}) or player_id in (t.get("drops") or {}))
     ]
 
-    players_cache = cache_manager.get_cached_players()
+    players_cache, _ = cache_manager.league_values(league_id)
 
     def _rname(rid):
         return rmap.get(int(rid), f"Team {rid}") if rid is not None else "Unknown"
