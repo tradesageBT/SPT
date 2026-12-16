@@ -80,6 +80,7 @@ export default function TradeIdeas() {
   const { leagueId } = useParams()
   const [searchParams] = useSearchParams()
   const focusRosterId = searchParams.get('roster_id')
+  const playerParam = searchParams.get('player')
 
   const [trades, setTrades] = useState([])
   const [leaguePlayers, setLeaguePlayers] = useState([])
@@ -121,6 +122,15 @@ export default function TradeIdeas() {
   useEffect(() => {
     api.getLeaguePlayers(leagueId).then(setLeaguePlayers).catch(() => {})
   }, [leagueId])
+
+  // ?player=<id> (from the league player finder) opens filtered to that player.
+  const appliedPlayerParam = useRef(null)
+  useEffect(() => {
+    if (!playerParam || appliedPlayerParam.current === playerParam || !leaguePlayers.length) return
+    const p = leaguePlayers.find((lp) => lp.sleeper_id === playerParam)
+    appliedPlayerParam.current = playerParam
+    if (p) { setSelectedPlayer(p); setQuery(p.name) }
+  }, [playerParam, leaguePlayers])
 
   useEffect(() => {
     // Toggling switches quickly fires overlapping requests; only the latest

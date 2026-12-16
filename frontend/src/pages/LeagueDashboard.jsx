@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import TeamCard from '../components/TeamCard'
 import TradeFeed from '../components/TradeFeed'
 import TradeLeaderboard from '../components/TradeLeaderboard'
+import PlayerFinder from '../components/PlayerFinder'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { saveRecentLeague } from '../utils/recentLeagues'
 
@@ -150,6 +151,8 @@ export default function LeagueDashboard() {
           </button>
         </div>
       </div>
+
+      <PlayerFinder leagueId={leagueId} teams={data.teams} />
 
       <div className="rank-mode-toggle">
           <button

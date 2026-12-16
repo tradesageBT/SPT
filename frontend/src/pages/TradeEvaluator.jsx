@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useSearchParams } from 'react-router-dom'
+import { getMyRosterId } from '../utils/myTeam'
 import { api } from '../api/client'
 
 const ROUND_LABEL = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th' }
@@ -419,11 +420,28 @@ export default function TradeEvaluator() {
   const [analysis, setAnalysis] = useState(null)
   const [evalLoading, setEvalLoading] = useState(false)
   const analysisRef = useRef(null)
+  const [searchParams] = useSearchParams()
+  const getParam = searchParams.get('get')
+  const appliedGet = useRef(null)
 
   useEffect(() => {
     api.getLeaguePlayers(leagueId).then(setLeaguePlayers).catch(() => {})
     api.getLeague(leagueId).then((d) => setTeamsData(d.teams || [])).catch(() => {})
   }, [leagueId])
+
+  // ?get=<id> (from the league player finder): that player goes on Side B and,
+  // when we know which team is yours, Side A opens on your roster.
+  useEffect(() => {
+    if (!getParam || appliedGet.current === getParam || !leaguePlayers.length || !teamsData.length) return
+    appliedGet.current = getParam
+    const p = leaguePlayers.find((lp) => lp.sleeper_id === getParam)
+    if (!p) return
+    setSideB([{ sleeper_id: p.sleeper_id, name: p.name, position: p.position, fc_value: p.fc_value }])
+    setTeamB({ roster_id: p.roster_id, display_name: p.display_name || `Team ${p.roster_id}` })
+    const myId = getMyRosterId(leagueId, teamsData)
+    const mine = myId && myId !== p.roster_id && teamsData.find((t) => t.roster_id === myId)
+    if (mine) setTeamA({ roster_id: mine.roster_id, display_name: mine.display_name })
+  }, [getParam, leaguePlayers, teamsData, leagueId])
 
   // Re-evaluate whenever sides or teams change
   useEffect(() => {
