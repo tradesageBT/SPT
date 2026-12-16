@@ -7,6 +7,8 @@ import PlayerTable from '../components/PlayerTable'
 import ContentionMeter from '../components/ContentionMeter'
 import AgeOutlook from '../components/AgeOutlook'
 import { AgeBadge } from '../utils/ageWindow'
+import StarButton from '../components/StarButton'
+import { useTargets } from '../utils/targets'
 
 const fmt = (n) => n?.toLocaleString() ?? '—'
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
@@ -14,7 +16,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
 const POS_ORDER = ['QB', 'RB', 'WR', 'TE']
 const POS_COLOR = { QB: '#e05c5c', RB: '#5cb8e0', WR: '#01d9ac', TE: '#e0a45c' }
 
-function RankingsTab({ players, positionalRank, numTeams, rankMode, setRankMode }) {
+function RankingsTab({ players, positionalRank, numTeams, rankMode, setRankMode, targets, onStar }) {
   const isDynasty = rankMode === 'dynasty'
 
   const byPos = {}
@@ -69,6 +71,7 @@ function RankingsTab({ players, positionalRank, numTeams, rankMode, setRankMode 
                     <span className="rankings-pos-rank" style={{ color: POS_COLOR[pos] }}>
                       {posRank ? `${pos}${posRank}` : '—'}
                     </span>
+                    {onStar && <StarButton on={!!targets?.[p.sleeper_id]} name={p.name} onToggle={() => onStar(p)} />}
                     <span className="rankings-name">{p.name}</span>
                     <span className="rankings-team">{p.nfl_team}</span>
                     {p.age && <span className="rankings-age">{p.age}y</span>}
@@ -213,6 +216,7 @@ export default function TeamProfile() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [rankMode, setRankMode] = useState('dynasty')
+  const [targets, toggleTarget] = useTargets(leagueId)
 
   useEffect(() => {
     api.getTeam(leagueId, rosterId)
@@ -315,6 +319,8 @@ export default function TeamProfile() {
         numTeams={(data.positional_rank || {}).n || 0}
         rankMode={rankMode}
         setRankMode={setRankMode}
+        targets={targets}
+        onStar={(p) => toggleTarget({ ...p, display_name: data.display_name })}
       />
 
       {/* SPT categorization — mirrors dynasty/redraft toggle from RankingsTab */}

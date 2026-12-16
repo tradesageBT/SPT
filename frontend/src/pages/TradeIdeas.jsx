@@ -5,6 +5,8 @@ import TradeCard from '../components/TradeCard'
 import SkeletonTradeList from '../components/SkeletonTradeCard'
 import ToggleSwitch from '../components/ToggleSwitch'
 import ProgressButton from '../components/ProgressButton'
+import StarButton from '../components/StarButton'
+import { useTargets } from '../utils/targets'
 
 const POS_COLOR = { QB: '#e05c5c', RB: '#5cb8e0', WR: '#01d9ac', TE: '#e0a45c' }
 const fmt = (n) => n?.toLocaleString() ?? '—'
@@ -103,6 +105,9 @@ export default function TradeIdeas() {
   const [partnerFilter, setPartnerFilter] = useState(null) // null | roster_id
   const [sortBy, setSortBy] = useState('default')    // 'default' | 'fairness' | 'lineup'
   const [expanded, setExpanded] = useState(false)
+  const [targets, toggleTarget] = useTargets(leagueId)
+  const [targetsOnly, setTargetsOnly] = useState(false)
+  const targetCount = Object.keys(targets).length
 
   // Player frequency / exclusions
   const [excludedPlayers, setExcludedPlayers] = useState(new Set())
@@ -182,6 +187,7 @@ export default function TradeIdeas() {
     let result = selectedPlayer ? trades.filter((t) => tradeContains(t, selectedPlayer.sleeper_id)) : trades
     if (excludedPlayers.size > 0) result = result.filter((t) => ![...t.a_gives, ...t.b_gives].some((p) => excludedPlayers.has(p.sleeper_id)))
     if (partnerFilter != null) result = result.filter((t) => t.team_a.roster_id === partnerFilter || t.team_b.roster_id === partnerFilter)
+    if (targetsOnly && targetCount) result = result.filter((t) => [...t.a_gives, ...t.b_gives].some((p) => targets[p.sleeper_id]))
     if (winWinOnly) result = result.filter((t) => t.lineup_delta_a > 0 && t.lineup_delta_b > 0)
     if (posFilter)  result = result.filter((t) => tradeHasPos(t, posFilter))
     if (countFilter != null) result = result.filter((t) => {
@@ -192,7 +198,14 @@ export default function TradeIdeas() {
     if (sortBy === 'fairness') result = [...result].sort((a, b) => a.value_delta - b.value_delta)
     if (sortBy === 'lineup')   result = [...result].sort((a, b) => (b.lineup_delta_a + b.lineup_delta_b) - (a.lineup_delta_a + a.lineup_delta_b))
     return result
-  }, [trades, selectedPlayer, excludedPlayers, partnerFilter, winWinOnly, posFilter, countFilter, sortBy])
+  }, [trades, selectedPlayer, excludedPlayers, partnerFilter, winWinOnly, posFilter, countFilter, sortBy, targetsOnly, targets, targetCount])
+
+  // How many of the current ideas include each target
+  const targetHits = useMemo(() => {
+    const hits = {}
+    for (const t of trades) for (const p of [...t.a_gives, ...t.b_gives]) if (targets[p.sleeper_id]) hits[p.sleeper_id] = (hits[p.sleeper_id] || 0) + 1
+    return hits
+  }, [trades, targets])
 
   function selectPlayer(player) {
     setSelectedPlayer(player)
@@ -289,6 +302,28 @@ export default function TradeIdeas() {
         </div>
       </div>
 
+      <div className="targets-strip">
+        <span className="targets-strip-label">★ Targets</span>
+        {targetCount === 0 ? (
+          <span className="targets-empty">Star players below or on any team page to follow them across every trade idea.</span>
+        ) : Object.entries(targets).map(([id, t]) => (
+          <span key={id} className="target-chip">
+            <button
+              className="target-chip-name"
+              title={`Find trades for ${t.name}`}
+              onClick={() => {
+                const lp = leaguePlayers.find((p) => p.sleeper_id === id)
+                selectPlayer(lp || { sleeper_id: id, name: t.name, position: t.position, display_name: t.owner })
+              }}
+            >
+              {t.name}
+            </button>
+            <span className={`target-chip-count${targetHits[id] ? ' has' : ''}`}>{loading ? '…' : `${targetHits[id] || 0} ideas`}</span>
+            <button className="target-chip-x" onClick={() => toggleTarget({ sleeper_id: id })} aria-label={`Remove ${t.name}`}>✕</button>
+          </span>
+        ))}
+      </div>
+
       {/* Sort / filter bar */}
       <div className="trade-filter-bar">
         <div className="trade-filter-group">
@@ -297,6 +332,14 @@ export default function TradeIdeas() {
             onClick={() => setWinWinOnly((v) => !v)}
           >
             Win-Win only
+          </button>
+          <button
+            className={`trade-filter-btn targets-btn${targetsOnly ? ' active' : ''}`}
+            onClick={() => setTargetsOnly((v) => !v)}
+            disabled={!targetCount}
+            title={targetCount ? 'Only trades with players on your targets list' : 'Star players to build a targets list'}
+          >
+            ★ Targets{targetCount ? ` (${targetCount})` : ''}
           </button>
         </div>
 
@@ -403,6 +446,7 @@ export default function TradeIdeas() {
                     <span className="chip-pos" style={{ background: POS_COLOR[p.position] || '#666', fontSize: '0.65rem', padding: '1px 4px', borderRadius: 3 }}>
                       {p.position}
                     </span>
+                    <StarButton on={!!targets[p.sleeper_id]} name={p.name} onToggle={() => toggleTarget({ ...p, display_name: leaguePlayers.find((lp) => lp.sleeper_id === p.sleeper_id)?.display_name })} />
                     <span className="player-freq-name">{p.name}</span>
                     <span className="player-freq-count">{p.count}</span>
                     <button
@@ -479,7 +523,7 @@ export default function TradeIdeas() {
       ) : (
         <div className="trades-list is-handoff">
           {displayedTrades.map((trade, i) => (
-            <TradeCard key={i} trade={trade} leagueId={leagueId} highlightId={selectedPlayer?.sleeper_id} />
+            <TradeCard key={i} trade={trade} leagueId={leagueId} highlightId={selectedPlayer?.sleeper_id} targetIds={targets} />
           ))}
         </div>
       )}
