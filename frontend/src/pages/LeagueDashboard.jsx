@@ -135,16 +135,16 @@ export default function LeagueDashboard() {
           <Link to={`/league/${leagueId}/draft`} className="btn btn-secondary">
             Draft Room
           </Link>
-          <Link to={`/league/${leagueId}/lineup`} className="btn btn-secondary btn-sm">
+          <Link to={`/league/${leagueId}/lineup`} className="btn btn-secondary btn-sm hide-with-tabbar">
             Lineup Optimizer
           </Link>
-          <Link to={`/league/${leagueId}/waivers`} className="btn btn-secondary btn-sm">
+          <Link to={`/league/${leagueId}/waivers`} className="btn btn-secondary btn-sm hide-with-tabbar">
             Waiver Wire
           </Link>
-          <Link to={`/league/${leagueId}/trades`} className="btn btn-secondary">
+          <Link to={`/league/${leagueId}/trades`} className="btn btn-secondary hide-with-tabbar">
             Trade Ideas
           </Link>
-          <Link to={`/league/${leagueId}/evaluate`} className="btn btn-accent">
+          <Link to={`/league/${leagueId}/evaluate`} className="btn btn-accent hide-with-tabbar">
             Evaluate Trade
           </Link>
           <button
