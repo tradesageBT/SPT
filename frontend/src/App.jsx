@@ -1,4 +1,5 @@
-import { Routes, Route, Link } from 'react-router-dom'
+import { Routes, Route, Link, useLocation } from 'react-router-dom'
+import LeagueTabBar, { leagueTabs } from './components/LeagueTabBar'
 import Home from './pages/Home'
 import LeagueDashboard from './pages/LeagueDashboard'
 import TeamProfile from './pages/TeamProfile'
@@ -19,8 +20,10 @@ import WaiverWire from './pages/WaiverWire'
 import MyLeagues from './pages/MyLeagues'
 
 export default function App() {
+  const { pathname } = useLocation()
+  const tabbar = !!leagueTabs(pathname)
   return (
-    <div className="app">
+    <div className={`app${tabbar ? ' has-tabbar' : ''}`}>
       <header className="site-header">
         <Link to="/" className="logo">
           <span className="logo-smash">SMASH</span>
@@ -60,6 +63,7 @@ export default function App() {
           <Route path="/redraft-trades" element={<RedraftTrades />} />
         </Routes>
       </main>
+      <LeagueTabBar />
     </div>
   )
 }

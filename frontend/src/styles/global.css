@@ -3898,3 +3898,22 @@ img { display: block; }
   .search-expand, .search-expand > input { transition: none !important; }
   .toggle-switch:active .toggle-knob { scale: 1 1; }
 }
+
+/* ── Phone tab bar for league pages ────────────────────────────────────── */
+.league-tabbar { display: none; }
+@media (max-width: 700px) {
+  .league-tabbar {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(26, 29, 46, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+  }
+  .app.has-tabbar .main-content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .app.has-tabbar .hide-with-tabbar { display: none; }
+}
+.league-tabbar-row { position: relative; display: flex; justify-content: space-around; gap: 2px; max-width: 520px; margin: 0 auto; }
+.league-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 12px; font-size: 0.66rem; font-weight: 600; color: var(--text-muted); transition: color 0.2s, transform 0.15s; -webkit-tap-highlight-color: transparent; }
+.league-tab:active { transform: scale(0.92); }
+.league-tab.active { color: var(--accent); }
+.league-tabbar .glide-indicator { background: rgba(1, 217, 172, 0.13); border: 1px solid rgba(1, 217, 172, 0.28); }
+@media (prefers-reduced-motion: reduce) { .league-tab:active { transform: none; } }
