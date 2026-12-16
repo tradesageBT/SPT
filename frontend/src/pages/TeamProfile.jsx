@@ -5,6 +5,8 @@ import LoadingSpinner from '../components/LoadingSpinner'
 import PositionalBreakdown from '../components/PositionalBreakdown'
 import PlayerTable from '../components/PlayerTable'
 import ContentionMeter from '../components/ContentionMeter'
+import AgeOutlook from '../components/AgeOutlook'
+import { AgeBadge } from '../utils/ageWindow'
 
 const fmt = (n) => n?.toLocaleString() ?? '—'
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
@@ -70,6 +72,7 @@ function RankingsTab({ players, positionalRank, numTeams, rankMode, setRankMode 
                     <span className="rankings-name">{p.name}</span>
                     <span className="rankings-team">{p.nfl_team}</span>
                     {p.age && <span className="rankings-age">{p.age}y</span>}
+                    {isDynasty && <AgeBadge player={p} />}
                     <span className="rankings-value">{fmt(value)}</span>
                   </div>
                 )
@@ -302,6 +305,8 @@ export default function TeamProfile() {
         breakdown={data.positional_breakdown || {}}
         rank={data.positional_rank || {}}
       />
+
+      <AgeOutlook players={roster_data.players || []} category={data.contention_category} />
 
       {/* Player rankings with Dynasty / Redraft toggle */}
       <RankingsTab

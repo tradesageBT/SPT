@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PlayerHistoryModal from './PlayerHistoryModal'
+import { AgeBadge } from '../utils/ageWindow'
 
 const POS_COLOR = { QB: '#e05c5c', RB: '#5cb8e0', WR: '#01d9ac', TE: '#e0a45c' }
 const fmt = (n) => n?.toLocaleString() ?? '—'
@@ -71,6 +72,7 @@ export default function PlayerTable({ players = [], leagueId, isDynasty = true }
             {p.on_ir && <span className="player-status-badge status-ir">IR</span>}
             <span className="player-team">{p.nfl_team}</span>
             {p.age && <span className="player-age">{p.age}y</span>}
+            {isDynasty && <AgeBadge player={p} />}
             {posRank && (
               <span className="player-pos-rank">
                 {overallRank && <span className="player-overall-rank">#{overallRank}</span>}
