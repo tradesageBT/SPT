@@ -25,7 +25,7 @@ function ConventionBadge({ category, username }) {
   return <span className={`contention-badge ${contentionClass(category)}`}>{category}</span>
 }
 
-export default function TeamCard({ team, rank, maxValue, leagueId, rankMode = 'dynasty', hasSeasonData = false, basePath = 'league' }) {
+export default function TeamCard({ team, rank, maxValue, leagueId, rankMode = 'dynasty', hasSeasonData = false, basePath = 'league', valueDelta }) {
   const isRedraft = rankMode === 'redraft'
   const barPct = maxValue ? Math.round((team.total_value / maxValue) * 100) : 0
   const playerPct = team.total_value
@@ -104,7 +104,14 @@ export default function TeamCard({ team, rank, maxValue, leagueId, rankMode = 'd
         ) : (
           <>
             <div className="team-card-value-row">
-              <div className="value-total">{fmt(team.total_value)}</div>
+              <div className="value-total">
+                {fmt(team.total_value)}
+                {Math.abs(valueDelta || 0) >= 100 && (
+                  <span className={`team-value-delta ${valueDelta > 0 ? 'slv-up' : 'slv-down'}`} title="Change since your last visit">
+                    {valueDelta > 0 ? '▲' : '▼'} {Math.abs(Math.round(valueDelta)).toLocaleString()}
+                  </span>
+                )}
+              </div>
               {(team.wins != null && (team.wins > 0 || team.losses > 0)) && (
                 <span className="team-record">
                   {team.wins}–{team.losses}{team.ties > 0 ? `–${team.ties}` : ''}
