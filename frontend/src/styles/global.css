@@ -3938,3 +3938,26 @@ img { display: block; }
 }
 @media (prefers-reduced-motion: reduce) { .needs-row:hover .needs-cell { transform: none; } }
 @media (max-width: 600px) { .dashboard .rank-mode-toggle .rank-mode-btn { flex-basis: 30%; } }
+
+/* ── Age windows ───────────────────────────────────────────────────────── */
+.age-badge { display: inline-flex; align-items: center; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+.age-rising { background: rgba(1,217,172,0.14); color: var(--accent); }
+.age-sell { background: rgba(224,164,92,0.16); color: var(--warn); }
+.age-past { background: rgba(224,92,92,0.16); color: var(--danger); }
+.age-outlook { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 18px 0; display: flex; flex-direction: column; gap: 10px; }
+.age-outlook-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.age-outlook-stats { display: flex; gap: 14px; font-size: 0.8rem; color: var(--text-muted); flex-wrap: wrap; }
+.age-outlook-stats b { color: var(--text); font-size: 1rem; margin-right: 3px; }
+.age-outlook-stats .age-stat-sell { color: var(--warn); }
+.age-outlook-stats .age-stat-rise { color: var(--accent); }
+.age-outlook-advice { font-size: 0.88rem; color: var(--text); }
+.age-outlook-list { display: flex; flex-direction: column; gap: 4px; }
+.age-outlook-row { display: grid; grid-template-columns: 92px 1fr auto auto; gap: 10px; align-items: center; padding: 6px 8px; background: var(--surface2); border-radius: var(--radius-sm); font-size: 0.86rem; }
+.age-outlook-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.age-outlook-meta { color: var(--text-muted); font-size: 0.78rem; }
+.age-outlook-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+.rankings-player-row .age-badge, .player-row .age-badge { margin-left: 2px; }
+@media (max-width: 600px) {
+  .age-outlook-row { grid-template-columns: auto 1fr auto; }
+  .age-outlook-meta { display: none; }
+}
