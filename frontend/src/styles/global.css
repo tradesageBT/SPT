@@ -3898,3 +3898,9 @@ img { display: block; }
   .search-expand, .search-expand > input { transition: none !important; }
   .toggle-switch:active .toggle-knob { scale: 1 1; }
 }
+
+/* ── Tweak a trade idea ────────────────────────────────────────────────── */
+.trade-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tweak-trade-btn { font-size: 0.78rem; font-weight: 600; color: var(--accent); padding: 3px 8px; border-radius: var(--radius-sm); transition: background 0.15s; white-space: nowrap; }
+.tweak-trade-btn:hover { background: rgba(1,217,172,0.1); }
+.tweak-note { color: var(--accent); }

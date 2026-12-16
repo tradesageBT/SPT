@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 
 const ROUND_LABEL = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th' }
@@ -419,6 +419,19 @@ export default function TradeEvaluator() {
   const [analysis, setAnalysis] = useState(null)
   const [evalLoading, setEvalLoading] = useState(false)
   const analysisRef = useRef(null)
+  const location = useLocation()
+  const tweak = location.state?.tweak
+  const [fromIdea, setFromIdea] = useState(false)
+
+  // "Tweak this trade" on a trade idea opens here with both sides filled in.
+  useEffect(() => {
+    if (!tweak) return
+    setSideA(tweak.a_gives || [])
+    setSideB(tweak.b_gives || [])
+    setTeamA(tweak.team_a)
+    setTeamB(tweak.team_b)
+    setFromIdea(true)
+  }, [tweak])
 
   useEffect(() => {
     api.getLeaguePlayers(leagueId).then(setLeaguePlayers).catch(() => {})
@@ -473,6 +486,7 @@ export default function TradeEvaluator() {
   }
 
   function clearAll() {
+    setFromIdea(false)
     setSideA([]); setSideB([])
     setTeamA(null); setTeamB(null)
     setAnalysis(null)
@@ -521,7 +535,11 @@ export default function TradeEvaluator() {
       </div>
 
       <h1 className="page-title">Trade Evaluator</h1>
-      <p className="page-sub">Search any player by name — their team populates automatically.</p>
+      {fromIdea ? (
+        <p className="page-sub tweak-note">Loaded from a trade idea. Add or remove anyone to build your counter, and the analysis updates as you go.</p>
+      ) : (
+        <p className="page-sub">Search any player by name — their team populates automatically.</p>
+      )}
 
       <div className="eval-builder">
         <SidePanel
