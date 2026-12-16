@@ -186,7 +186,23 @@ export default function TradeCard({ trade, isRedraft = false, leagueId, highligh
 
       <div className="trade-footer">
         <span>Asset delta: <strong>{fmt(delta)}</strong></span>
-        <ShareTradeButton build={() => fromIdea(trade, isRedraft)} />
+        <span className="trade-footer-actions">
+          {!isRedraft && basePath === 'league' && (
+            <Link
+              className="tweak-trade-btn"
+              to={`/league/${leagueId}/evaluate`}
+              state={{ tweak: {
+                team_a: { roster_id: trade.team_a.roster_id, display_name: trade.team_a.display_name },
+                team_b: { roster_id: trade.team_b.roster_id, display_name: trade.team_b.display_name },
+                a_gives: trade.a_gives.map(({ sleeper_id, name, position, fc_value }) => ({ sleeper_id, name, position, fc_value })),
+                b_gives: trade.b_gives.map(({ sleeper_id, name, position, fc_value }) => ({ sleeper_id, name, position, fc_value })),
+              } }}
+            >
+              Tweak this trade →
+            </Link>
+          )}
+          <ShareTradeButton build={() => fromIdea(trade, isRedraft)} />
+        </span>
       </div>
     </div>
   )
