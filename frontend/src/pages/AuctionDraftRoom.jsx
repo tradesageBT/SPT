@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { api } from '../api/client'
 import PlayerDetailModal, { InjuryTag } from '../components/PlayerDetailModal'
+import GlidePills from '../components/GlidePills'
 
 const STORAGE_KEY = 'auction_draft_state'
 const POLL_MS = 3000
@@ -371,7 +372,7 @@ function CheatSheet({ pool, purchases, settings, adj, onNominate }) {
 
   return (
     <>
-      <div className="rd-pos-tabs au-cheat-tabs">
+      <GlidePills className="rd-pos-tabs au-cheat-tabs" activeKey={posFilter} indicatorStyle={posFilter !== 'ALL' ? { background: (POS_COLORS[posFilter] || '#8b90b0') + '22', borderColor: (POS_COLORS[posFilter] || '#8b90b0') + '88' } : undefined}>
         {['ALL', ...allPositions].map(p => (
           <button
             key={p}
@@ -382,7 +383,7 @@ function CheatSheet({ pool, purchases, settings, adj, onNominate }) {
             onClick={() => setPosFilter(p)}
           >{p}</button>
         ))}
-      </div>
+      </GlidePills>
       {!positions.length
         ? <div className="rd-empty">No players loaded</div>
         : (
@@ -928,7 +929,7 @@ function AuctionBoard({ settings, onReset }) {
       <div className="rd-board-body">
         {/* Available players */}
         <div className="rd-player-list-wrap">
-          <div className="rd-pos-tabs" style={{ marginBottom: 8 }}>
+          <GlidePills className="rd-pos-tabs" activeKey={pos} style={{ marginBottom: 8 }} indicatorStyle={pos !== 'ALL' ? { background: (POS_COLORS[pos] || '#8b90b0') + '22', borderColor: (POS_COLORS[pos] || '#8b90b0') + '88' } : undefined}>
             {POSITIONS.map(p => (
               <button
                 key={p}
@@ -937,15 +938,16 @@ function AuctionBoard({ settings, onReset }) {
                 onClick={() => setPos(p)}
               >{p}</button>
             ))}
+          </GlidePills>
+          <div className="search-expand" style={{ marginBottom: 8 }}>
+            <input
+              className="rd-search"
+              placeholder="Search player…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && filtered.length === 0) addManual() }}
+            />
           </div>
-          <input
-            className="rd-search"
-            placeholder="Search player…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && filtered.length === 0) addManual() }}
-            style={{ marginBottom: 8 }}
-          />
           <div className="rd-player-header au-player-header">
             <span>Player</span>
             <span className="rd-col-center">Est</span>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { api } from '../api/client'
 import PlayerDetailModal, { InjuryTag } from '../components/PlayerDetailModal'
+import GlidePills from '../components/GlidePills'
 
 // Bumped when the default league changes: the saved config is read on mount and
 // skips the setup form entirely, so a browser holding last season's league would
@@ -285,7 +286,7 @@ function AvailablePlayers({ players, onSelect }) {
 
   return (
     <div className="rd-player-list-wrap">
-      <div className="rd-pos-tabs" style={{ marginBottom: 8 }}>
+      <GlidePills className="rd-pos-tabs" activeKey={pos} style={{ marginBottom: 8 }} indicatorStyle={pos !== 'ALL' ? { background: (POS_COLORS[pos] || '#8b90b0') + '22', borderColor: (POS_COLORS[pos] || '#8b90b0') + '88' } : undefined}>
         {POSITIONS.map(p => (
           <button
             key={p}
@@ -294,14 +295,15 @@ function AvailablePlayers({ players, onSelect }) {
             onClick={() => setPos(p)}
           >{p}</button>
         ))}
+      </GlidePills>
+      <div className="search-expand" style={{ marginBottom: 8 }}>
+        <input
+          className="rd-search"
+          placeholder="Search player…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
       </div>
-      <input
-        className="rd-search"
-        placeholder="Search player…"
-        value={search}
-        onChange={e => setSearch(e.target.value)}
-        style={{ marginBottom: 8 }}
-      />
       <div className="rd-player-header">
         <span></span>
         <span>Player</span>

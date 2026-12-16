@@ -56,7 +56,7 @@ function PlayerSearch({ leaguePlayers, addedIds, onAdd, searchablePicks = [], te
   }
 
   return (
-    <div className="eval-search-wrap">
+    <div className="eval-search-wrap search-expand">
       <input
         ref={inputRef}
         className="eval-search-input"

@@ -1,8 +1,10 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { api } from '../api/client'
-import LoadingSpinner from '../components/LoadingSpinner'
 import TradeCard from '../components/TradeCard'
+import SkeletonTradeList from '../components/SkeletonTradeCard'
+import ToggleSwitch from '../components/ToggleSwitch'
+import ProgressButton from '../components/ProgressButton'
 
 const POS_COLOR = { QB: '#e05c5c', RB: '#5cb8e0', WR: '#01d9ac', TE: '#e0a45c' }
 const fmt = (n) => n?.toLocaleString() ?? '—'
@@ -121,6 +123,9 @@ export default function TradeIdeas() {
   }, [leagueId])
 
   useEffect(() => {
+    // Toggling switches quickly fires overlapping requests; only the latest
+    // one may write results, or a slow earlier response overwrites a newer one.
+    let stale = false
     setLoading(true)
     setError(null)
     const opts = {
@@ -135,9 +140,10 @@ export default function TradeIdeas() {
       : api.getAllTrades(leagueId, opts)
 
     fetcher
-      .then(setTrades)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false))
+      .then((d) => { if (!stale) setTrades(d) })
+      .catch((e) => { if (!stale) setError(e.message) })
+      .finally(() => { if (!stale) setLoading(false) })
+    return () => { stale = true }
   }, [leagueId, focusRosterId, includeSmash, includePicks, selectedPlayer, expanded, blockedPlayers])
 
   const suggestions = useMemo(() => {
@@ -202,8 +208,10 @@ export default function TradeIdeas() {
     inputRef.current?.focus()
   }
 
-  if (loading) return <LoadingSpinner message="Generating trade ideas…" />
-  if (error) return <div className="error-state"><p>❌ {error}</p></div>
+  // Expand Search runs the slowest call in the app. While it runs, its button
+  // stays on screen and turns into the progress bar for that search.
+  const expanding = expanded && loading
+  const showExpandBanner = selectedPlayer && (expanding || (!expanded && !loading && displayedTrades.length < 8))
 
   return (
     <div className="trades-page">
@@ -223,14 +231,12 @@ export default function TradeIdeas() {
 
         <div className="trades-controls">
           <div className="pool-options">
-            <label className="pool-option">
-              <input type="checkbox" checked={includeSmash} onChange={(e) => setIncludeSmash(e.target.checked)} />
-              <span>Include Smash</span>
-            </label>
-            <label className="pool-option">
-              <input type="checkbox" checked={includePicks} onChange={(e) => setIncludePicks(e.target.checked)} />
-              <span>Include picks</span>
-            </label>
+            <ToggleSwitch className="pool-option" checked={includeSmash} onChange={setIncludeSmash}>
+              Include Smash
+            </ToggleSwitch>
+            <ToggleSwitch className="pool-option" checked={includePicks} onChange={setIncludePicks}>
+              Include picks
+            </ToggleSwitch>
           </div>
 
           <div className="player-filter-wrap">
@@ -335,7 +341,9 @@ export default function TradeIdeas() {
 
       {selectedPlayer && (
         <div className="filter-active-banner">
-          Showing {displayedTrades.length} trade{displayedTrades.length !== 1 ? 's' : ''} involving{' '}
+          {loading
+            ? 'Finding trades'
+            : `Showing ${displayedTrades.length} trade${displayedTrades.length !== 1 ? 's' : ''}`} involving{' '}
           <strong>{selectedPlayer.name}</strong>
           {selectedPlayer.display_name && (
             <span className="filter-banner-team"> ({selectedPlayer.display_name})</span>
@@ -344,30 +352,35 @@ export default function TradeIdeas() {
         </div>
       )}
 
-      {selectedPlayer && !expanded && displayedTrades.length < 8 && (
+      {showExpandBanner && (
         <div className="expand-search-banner">
           <span className="expand-search-note">
-            {displayedTrades.length === 0
+            {expanding
+              ? `Searching wider for ${selectedPlayer.name}, up to ±50% value difference. This one can take a while.`
+              : displayedTrades.length === 0
               ? `No trade ideas found for ${selectedPlayer.name}${partnerFilter != null ? ' with this team' : ''} at standard fairness.`
               : `Only ${displayedTrades.length} trade idea${displayedTrades.length !== 1 ? 's' : ''} found for ${selectedPlayer.name}.`}
           </span>
-          <button
+          <ProgressButton
             className="btn btn-accent btn-sm expand-search-btn"
+            loading={expanding}
+            loadingLabel="Searching"
+            expectedMs={35000}
             onClick={() => setExpanded(true)}
           >
             Expand Search
-          </button>
+          </ProgressButton>
         </div>
       )}
 
-      {expanded && (
+      {expanded && !expanding && (
         <div className="expand-search-active">
           Expanded search active — showing trades up to ±50% value difference
           <button className="filter-clear-inline" onClick={() => setExpanded(false)}>reset ✕</button>
         </div>
       )}
 
-      {playerFrequency.length > 0 && (
+      {!loading && playerFrequency.length > 0 && (
         <div className="player-freq-panel">
           <div className="player-freq-header" onClick={() => setFreqOpen((v) => !v)}>
             <span className="player-freq-title">Players in these trades</span>
@@ -419,7 +432,14 @@ export default function TradeIdeas() {
         </div>
       )}
 
-      {displayedTrades.length === 0 ? (
+      {loading ? (
+        <SkeletonTradeList
+          count={Math.min(5, Math.max(3, displayedTrades.length || 4))}
+          label={expanding ? 'Running the wider search…' : 'Generating trade ideas…'}
+        />
+      ) : error ? (
+        <div className="error-state"><p>❌ {error}</p></div>
+      ) : displayedTrades.length === 0 ? (
         <div className="empty-state">
           <p>
             {selectedPlayer && countFilter != null && trades.length > 0
@@ -457,7 +477,7 @@ export default function TradeIdeas() {
           )}
         </div>
       ) : (
-        <div className="trades-list">
+        <div className="trades-list is-handoff">
           {displayedTrades.map((trade, i) => (
             <TradeCard key={i} trade={trade} leagueId={leagueId} highlightId={selectedPlayer?.sleeper_id} />
           ))}

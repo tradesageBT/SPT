@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { recentPointer, prefersReducedMotion } from '../utils/lastPointer'
 
 // Shared player detail modal, used by both draft rooms.
 //
@@ -105,16 +106,43 @@ function StatBlock({ player, seasons, ppr, note }) {
 export default function PlayerDetailModal({
   player, stats = [], seasons, ppr, note, action, onClose,
 }) {
+  // Origin-aware open: the sheet grows out of the spot that was tapped (the
+  // player's row) and shrinks back into it on close, so it's clear which
+  // player it belongs to. Falls back to the center when there's no recent tap
+  // (keyboard open) and to no motion at all under reduced motion.
+  const sheetRef = useRef(null)
+  const [closing, setClosing] = useState(false)
+  const closeTimer = useRef(null)
+
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current
+    const p = recentPointer()
+    if (!sheet || !p) return
+    const r = sheet.getBoundingClientRect()
+    const x = Math.max(0, Math.min(r.width, p.x - r.left))
+    const y = Math.max(0, Math.min(r.height, p.y - r.top))
+    sheet.style.transformOrigin = `${Math.round(x)}px ${Math.round(y)}px`
+  }, [])
+
+  useEffect(() => () => clearTimeout(closeTimer.current), [])
+
+  const requestClose = useCallback(() => {
+    if (closing) return
+    if (prefersReducedMotion()) { onClose(); return }
+    setClosing(true)
+    closeTimer.current = setTimeout(onClose, 170)
+  }, [closing, onClose])
+
   useEffect(() => {
-    function onKey(e) { if (e.key === 'Escape') onClose() }
+    function onKey(e) { if (e.key === 'Escape') requestClose() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [requestClose])
 
   const meta = player.meta
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+    <div className={`modal-backdrop origin-modal${closing ? ' is-closing' : ''}`} onClick={requestClose}>
+      <div ref={sheetRef} className="modal-sheet" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <div>
             <div className="modal-title">{player.name}</div>
@@ -122,7 +150,7 @@ export default function PlayerDetailModal({
               {player.position}{player.nfl_team ? ` · ${player.nfl_team}` : ''}
             </div>
           </div>
-          <button className="modal-close" onClick={onClose}>✕</button>
+          <button className="modal-close" onClick={requestClose} aria-label="Close">✕</button>
         </div>
         <div className="modal-body">
           {stats.length > 0 && (
@@ -165,7 +193,7 @@ export default function PlayerDetailModal({
             <button
               className="btn btn-primary"
               style={{ marginTop: 16, width: '100%' }}
-              onClick={() => { action.onClick(player); onClose() }}
+              onClick={() => { action.onClick(player); requestClose() }}
             >
               {action.label}
             </button>

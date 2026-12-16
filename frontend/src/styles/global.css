@@ -3700,3 +3700,201 @@ img { display: block; }
 .trade-feed-side-total.net-up { color: var(--accent); }
 .trade-feed-side-total.net-down { color: var(--danger); }
 .trade-feed-asset-none { color: var(--text-muted); font-style: italic; opacity: 0.6; }
+
+/* ══ Motion ═════════════════════════════════════════════════════════════════
+   Six small transitions, each tied to a wait or a choice:
+   skeleton handoff, button → progress, toggle squash, search expand,
+   pill glide, origin-aware popup. All of it switches off under
+   prefers-reduced-motion at the bottom of this section. */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ── Skeleton handoff ──────────────────────────────────────────────────── */
+.skeleton-caption { font-size: 0.78rem; color: var(--text-muted); margin-bottom: -4px; }
+.skeleton-card { pointer-events: none; }
+.sk {
+  display: inline-block;
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--surface2) 0%, #3a3e5c 45%, var(--surface2) 90%);
+  background-size: 220% 100%;
+  animation: sk-shimmer 1.3s linear infinite;
+}
+.sk-line { height: 10px; min-width: 40px; }
+.sk-pill { width: 54px; height: 18px; border-radius: 999px; }
+.sk-pill-sm { width: 70px; height: 14px; }
+.sk-chip { width: 24px; height: 16px; border-radius: 4px; flex-shrink: 0; }
+.sk-chip-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 0; }
+.sk-chip-row .sk-line { flex: 0 1 auto; }
+.skeleton-card .trade-arrow { color: var(--border); }
+.skeleton-card .trade-gives-label { opacity: 0.5; }
+/* Stagger so the stack reads as "filling in", not one flat block */
+.skeleton-list > .skeleton-card:nth-of-type(2) .sk { animation-delay: 0.08s; }
+.skeleton-list > .skeleton-card:nth-of-type(3) .sk { animation-delay: 0.16s; }
+.skeleton-list > .skeleton-card:nth-of-type(4) .sk { animation-delay: 0.24s; }
+.skeleton-list > .skeleton-card:nth-of-type(5) .sk { animation-delay: 0.32s; }
+@keyframes sk-shimmer { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+
+/* Real cards arrive in the skeletons' footprint, sharpening into place */
+.is-handoff > .trade-card { animation: card-handoff 0.42s var(--ease-out) both; }
+.is-handoff > .trade-card:nth-child(2) { animation-delay: 0.05s; }
+.is-handoff > .trade-card:nth-child(3) { animation-delay: 0.10s; }
+.is-handoff > .trade-card:nth-child(4) { animation-delay: 0.15s; }
+.is-handoff > .trade-card:nth-child(5) { animation-delay: 0.20s; }
+.is-handoff > .trade-card:nth-child(6) { animation-delay: 0.25s; }
+.is-handoff > .trade-card:nth-child(n+7) { animation-delay: 0.30s; }
+@keyframes card-handoff {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); filter: blur(4px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+
+/* ── Button → progress ─────────────────────────────────────────────────── */
+.progress-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-grid;
+  place-items: center;
+  min-width: 0;
+  transition: min-width 0.35s var(--ease-spring), background-color 0.25s, color 0.25s, box-shadow 0.25s;
+}
+.progress-btn > .progress-btn-label,
+.progress-btn > .progress-btn-status { grid-area: 1 / 1; transition: opacity 0.2s, transform 0.25s var(--ease-out); }
+.progress-btn-status { opacity: 0; transform: translateY(8px); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.progress-btn-fill {
+  position: absolute; inset: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: rgba(1, 217, 172, 0.22);
+  transition: transform 0.3s linear;
+}
+.progress-btn-fill::after {
+  /* bright leading edge so movement is visible even when the bar crawls */
+  content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 2px;
+  background: var(--accent); box-shadow: 0 0 8px var(--accent);
+}
+.progress-btn.is-loading {
+  min-width: 170px;
+  background: rgba(1, 217, 172, 0.06);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(1, 217, 172, 0.5);
+  cursor: progress;
+  opacity: 1;
+}
+.progress-btn.is-loading:hover { opacity: 1; }
+.progress-btn.is-loading > .progress-btn-label { opacity: 0; transform: translateY(-8px); }
+.progress-btn.is-loading > .progress-btn-status { opacity: 1; transform: none; }
+
+/* ── Toggle squash ─────────────────────────────────────────────────────── */
+.toggle-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.toggle-switch input {
+  position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;
+}
+.toggle-track {
+  position: relative; flex-shrink: 0;
+  width: 32px; height: 18px; border-radius: 999px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  transition: background-color 0.22s, border-color 0.22s;
+}
+.toggle-knob {
+  position: absolute; top: 2px; left: 2px;
+  width: 12px; height: 12px; border-radius: 999px;
+  background: var(--text-muted);
+  translate: 0 0;
+  transition: translate 0.3s var(--ease-spring), background-color 0.22s;
+}
+.toggle-switch input:checked + .toggle-track { background: rgba(1, 217, 172, 0.25); border-color: var(--accent); }
+.toggle-switch input:checked + .toggle-track .toggle-knob { translate: 14px 0; background: var(--accent); }
+.toggle-switch input:focus-visible + .toggle-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toggle-switch input:disabled + .toggle-track { opacity: 0.5; }
+/* Squash: stretch along the direction of travel, then settle. Two identical
+   keyframes so the animation restarts on every flip. */
+.toggle-switch.is-touched input:checked + .toggle-track .toggle-knob { transform-origin: right center; animation: knob-squash-on 0.36s var(--ease-out); }
+.toggle-switch.is-touched input:not(:checked) + .toggle-track .toggle-knob { transform-origin: left center; animation: knob-squash-off 0.36s var(--ease-out); }
+.toggle-switch:active .toggle-knob { scale: 1.2 0.9; }
+@keyframes knob-squash-on  { 0% { scale: 1 1; } 35% { scale: 1.55 0.78; } 70% { scale: 0.92 1.08; } 100% { scale: 1 1; } }
+@keyframes knob-squash-off { 0% { scale: 1 1; } 35% { scale: 1.55 0.78; } 70% { scale: 0.92 1.08; } 100% { scale: 1 1; } }
+.toggle-label { font-size: 0.82rem; }
+.pool-option.toggle-switch .toggle-label { color: var(--text-muted); transition: color 0.2s; }
+.pool-option.toggle-switch:has(input:checked) .toggle-label { color: var(--text); }
+
+/* ── Pill glide (and the squash variant for two-way toggles) ───────────── */
+.glide-pills { position: relative; isolation: isolate; }
+.glide-pills > :not(.glide-indicator) { position: relative; z-index: 1; }
+.glide-pills > .active { background-color: transparent !important; border-color: transparent !important; }
+.glide-indicator {
+  position: absolute; top: 0; left: 0; z-index: 0;
+  pointer-events: none;
+  border: 1px solid var(--accent);
+  background: rgba(1, 217, 172, 0.08);
+  box-sizing: border-box;
+}
+.glide-indicator.is-hidden { opacity: 0; }
+.glide-indicator.is-ready {
+  transition: transform 0.34s var(--ease-spring), width 0.34s var(--ease-spring),
+              height 0.34s var(--ease-out), background-color 0.25s, border-color 0.25s, opacity 0.2s;
+}
+.rd-pos-tabs > .glide-indicator { background: var(--surface); }
+.rt-mode-toggle > .glide-indicator { background: var(--accent); border-color: transparent; }
+.rt-mode-toggle > .rt-mode-btn.active { color: #000; }
+.glide-squash > .glide-indicator[data-move="0"] { animation: pill-squash-a 0.38s var(--ease-out); }
+.glide-squash > .glide-indicator[data-move="1"] { animation: pill-squash-b 0.38s var(--ease-out); }
+@keyframes pill-squash-a { 0% { scale: 1 1; } 40% { scale: 1.18 0.86; } 75% { scale: 0.97 1.04; } 100% { scale: 1 1; } }
+@keyframes pill-squash-b { 0% { scale: 1 1; } 40% { scale: 1.18 0.86; } 75% { scale: 0.97 1.04; } 100% { scale: 1 1; } }
+
+/* ── Search expand ─────────────────────────────────────────────────────── */
+.search-expand { position: relative; max-width: 72%; transition: max-width 0.35s var(--ease-spring); }
+.search-expand:focus-within,
+.search-expand:has(input:not(:placeholder-shown)) { max-width: 100%; }
+.search-expand > input {
+  padding-left: 30px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b90b0' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 10px 50%;
+  transition: border-color 0.15s, box-shadow 0.25s, background-position 0.3s var(--ease-spring);
+}
+.search-expand > input:focus {
+  box-shadow: 0 0 0 3px rgba(1, 217, 172, 0.16);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2301d9ac' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+}
+/* Results unfold from the field instead of appearing whole */
+.search-expand > .eval-search-dropdown,
+.search-expand > .rt-dropdown {
+  transform-origin: top center;
+  animation: dropdown-unfold 0.2s var(--ease-out);
+}
+@keyframes dropdown-unfold { from { opacity: 0; transform: translateY(-4px) scaleY(0.92); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) { .search-expand { max-width: 82%; } }
+
+/* ── Origin-aware popup ────────────────────────────────────────────────── */
+.origin-modal { animation: backdrop-in 0.2s ease-out both; }
+.origin-modal > .modal-sheet { animation: sheet-from-origin 0.3s var(--ease-spring) both; }
+.origin-modal.is-closing { animation: backdrop-out 0.17s ease-in both; }
+.origin-modal.is-closing > .modal-sheet { animation: sheet-to-origin 0.17s ease-in both; }
+@keyframes backdrop-in  { from { background-color: rgba(0,0,0,0); } to { background-color: rgba(0,0,0,0.65); } }
+@keyframes backdrop-out { from { background-color: rgba(0,0,0,0.65); } to { background-color: rgba(0,0,0,0); } }
+@keyframes sheet-from-origin { from { opacity: 0; transform: scale(0.35); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes sheet-to-origin   { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.35); } }
+
+/* ── Reduced motion: keep every state change, drop the movement ────────── */
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; }
+  .is-handoff > .trade-card,
+  .toggle-switch .toggle-knob,
+  .glide-indicator,
+  .search-expand > .eval-search-dropdown,
+  .search-expand > .rt-dropdown,
+  .origin-modal,
+  .origin-modal > .modal-sheet { animation: none !important; }
+  .progress-btn, .progress-btn > *, .progress-btn-fill,
+  .toggle-track, .toggle-knob,
+  .glide-indicator.is-ready,
+  .search-expand, .search-expand > input { transition: none !important; }
+  .toggle-switch:active .toggle-knob { scale: 1 1; }
+}

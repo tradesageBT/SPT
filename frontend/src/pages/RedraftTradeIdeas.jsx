@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { api } from '../api/client'
 import TradeCard from '../components/TradeCard'
+import SkeletonTradeList from '../components/SkeletonTradeCard'
+import ToggleSwitch from '../components/ToggleSwitch'
+import ProgressButton from '../components/ProgressButton'
 
 export default function RedraftTradeIdeas() {
   const { leagueId } = useParams()
@@ -37,7 +40,11 @@ export default function RedraftTradeIdeas() {
   }
   useEffect(loadPlayers, [leagueId])
 
+  // Only the newest request may write results: flipping a switch twice
+  // quickly would otherwise let the slower, older response win.
+  const reqId = useRef(0)
   function load() {
+    const id = ++reqId.current
     setLoading(true)
     api.getRedraftTrades(leagueId, {
       rosterId: rosterId || undefined,
@@ -45,9 +52,9 @@ export default function RedraftTradeIdeas() {
       forcePlayerId: player?.sleeper_id,
       expand: expanded,
     })
-      .then(d => { setData(d); setError('') })
-      .catch(e => { setError(e.message); setData(null) })
-      .finally(() => setLoading(false))
+      .then(d => { if (id === reqId.current) { setData(d); setError('') } })
+      .catch(e => { if (id === reqId.current) { setError(e.message); setData(null) } })
+      .finally(() => { if (id === reqId.current) setLoading(false) })
   }
   useEffect(load, [leagueId, rosterId, includeSmash, player, expanded])
 
@@ -147,14 +154,12 @@ export default function RedraftTradeIdeas() {
         </select>
 
         <div className="rl-control-group">
-          <label className="pool-option">
-            <input type="checkbox" checked={includeSmash} onChange={e => setIncludeSmash(e.target.checked)} />
+          <ToggleSwitch className="pool-option" checked={includeSmash} onChange={setIncludeSmash}>
             Include top players
-          </label>
-          <label className="pool-option">
-            <input type="checkbox" checked={winWinOnly} onChange={e => setWinWinOnly(e.target.checked)} />
+          </ToggleSwitch>
+          <ToggleSwitch className="pool-option" checked={winWinOnly} onChange={setWinWinOnly}>
             Win-win only
-          </label>
+          </ToggleSwitch>
         </div>
 
         <span className="rl-spacer" />
@@ -190,22 +195,31 @@ export default function RedraftTradeIdeas() {
         </div>
       )}
 
-      {loading && <p className="eval-placeholder">Finding trades…</p>}
+      {loading && !error && (
+        <SkeletonTradeList count={4} label={expanded ? 'Running the wider search…' : 'Finding trades…'} />
+      )}
 
-      {!loading && !error && player && !expanded && trades.length < 8 && (
+      {!error && player && ((expanded && loading) || (!expanded && !loading && trades.length < 8)) && (
         <div className="expand-search-banner">
           <span className="expand-search-note">
-            {trades.length === 0
+            {expanded && loading
+              ? `Searching wider for ${player.name}. This one can take a while.`
+              : trades.length === 0
               ? `No balanced trades for ${player.name}${rosterId ? ' with this team' : ''}.`
               : `Only ${trades.length} idea${trades.length !== 1 ? 's' : ''} for ${player.name} at standard fairness.`}
           </span>
-          <button className="btn btn-accent btn-sm expand-search-btn" onClick={() => setExpanded(true)}>
+          <ProgressButton
+            className="btn btn-accent btn-sm expand-search-btn"
+            loading={expanded && loading}
+            loadingLabel="Searching"
+            onClick={() => setExpanded(true)}
+          >
             Expand Search
-          </button>
+          </ProgressButton>
         </div>
       )}
 
-      {expanded && (
+      {expanded && !loading && (
         <div className="expand-search-active">
           Expanded search — wider value gap allowed
           <button className="filter-clear-inline" onClick={() => setExpanded(false)}>reset ✕</button>
@@ -222,7 +236,7 @@ export default function RedraftTradeIdeas() {
             </p>
           )
           : (
-            <div className="trades-list">
+            <div className="trades-list is-handoff">
               {trades.map((t, i) => (
                 <TradeCard
                   key={i}

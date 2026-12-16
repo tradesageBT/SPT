@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { getRecentLeagues } from '../utils/recentLeagues'
+import GlidePills from '../components/GlidePills'
 
 const LEAGUE_MODES = [
   ['dynasty', 'Dynasty', 'league'],
@@ -36,7 +37,7 @@ export default function Home() {
           ranks purely on this season's roster.
         </p>
 
-        <div className="rt-mode-toggle" style={{ marginBottom: 12 }}>
+        <GlidePills className="rt-mode-toggle" activeKey={mode} squash style={{ marginBottom: 12 }}>
           {LEAGUE_MODES.map(([m, label]) => (
             <button
               key={m}
@@ -45,7 +46,7 @@ export default function Home() {
               onClick={() => setMode(m)}
             >{label}</button>
           ))}
-        </div>
+        </GlidePills>
 
         <form className="league-form" onSubmit={handleSubmit}>
           <input

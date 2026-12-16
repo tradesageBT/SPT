@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '../api/client'
+import GlidePills from '../components/GlidePills'
 
 const POS_COLORS = {
   QB: '#e05c5c', RB: '#5cb8e0', WR: '#01d9ac', TE: '#e0a45c', K: '#8b90b0', DEF: '#666c8a',
@@ -72,7 +73,7 @@ function PlayerSearch({ onAdd, exclude = [], mode }) {
   }
 
   return (
-    <div className="rt-search-wrap">
+    <div className="rt-search-wrap search-expand">
       <input
         ref={inputRef}
         className="rd-search"
@@ -200,20 +201,22 @@ function TopPlayers({ mode }) {
 
 function ModeToggle({ mode, setMode }) {
   return (
-    <div className="rt-mode-toggle">
+    <GlidePills className="rt-mode-toggle" activeKey={mode} squash>
       <button
+        type="button"
         className={`rt-mode-btn${mode === 'redraft' ? ' active' : ''}`}
         onClick={() => setMode('redraft')}
       >
         Redraft
       </button>
       <button
+        type="button"
         className={`rt-mode-btn${mode === 'dynasty' ? ' active' : ''}`}
         onClick={() => setMode('dynasty')}
       >
         Dynasty
       </button>
-    </div>
+    </GlidePills>
   )
 }
 

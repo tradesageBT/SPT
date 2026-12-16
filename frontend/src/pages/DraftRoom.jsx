@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { api } from '../api/client'
 import LoadingSpinner from '../components/LoadingSpinner'
+import GlidePills from '../components/GlidePills'
 
 const POS_COLOR = { QB: '#e05c5c', RB: '#5cb8e0', WR: '#01d9ac', TE: '#e0a45c' }
 const SUFFIXES = new Set(['Jr', 'Jr.', 'Sr', 'Sr.', 'II', 'III', 'IV'])
@@ -366,7 +367,7 @@ export default function DraftRoom() {
             {isPlayerView && <span className="draft-available-count">{state.available.length}</span>}
           </div>
 
-          <div className="draft-pos-filters">
+          <GlidePills className="draft-pos-filters" activeKey={view} indicatorStyle={view === 'YOU' ? { background: 'var(--accent)' } : undefined}>
             {myTeam && (
               <button className={`trade-filter-btn draft-you-tab${view === 'YOU' ? ' active' : ''}`} onClick={() => setView('YOU')}>
                 ★ You
@@ -382,11 +383,11 @@ export default function DraftRoom() {
             {[['LEAGUE', 'Board'], ['GRID', 'Grid'], ['FEED', 'Feed']].map(([v, label]) => (
               <button key={v} className={`trade-filter-btn${view === v ? ' active' : ''}`} onClick={() => setView(v)}>{label}</button>
             ))}
-          </div>
+          </GlidePills>
 
           {/* Search bar for player views */}
           {isPlayerView && (
-            <div className="draft-search-wrap">
+            <div className="draft-search-wrap search-expand">
               <input
                 className="draft-search"
                 type="text"
