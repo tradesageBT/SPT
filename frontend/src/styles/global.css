@@ -4003,3 +4003,31 @@ img { display: block; }
 .league-tab.active { color: var(--accent); }
 .league-tabbar .glide-indicator { background: rgba(1, 217, 172, 0.13); border: 1px solid rgba(1, 217, 172, 0.28); }
 @media (prefers-reduced-motion: reduce) { .league-tab:active { transform: none; } }
+
+/* ── Player finder ─────────────────────────────────────────────────────── */
+.pfind { margin: 4px 0 16px; }
+.pfind-input-wrap { position: relative; }
+.pfind-input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font: inherit; font-size: 0.92rem; padding: 10px 40px 10px 36px; }
+.pfind-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(1,217,172,0.12); }
+.pfind-kbd { position: absolute; right: 10px; top: 50%; translate: 0 -50%; font: 600 0.72rem/1 system-ui, sans-serif; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 3px 6px; pointer-events: none; }
+.pfind-input:focus + .pfind-kbd, .pfind-input:not(:placeholder-shown) + .pfind-kbd { opacity: 0; }
+.pfind-results { margin-top: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; animation: dropdown-unfold 0.18s var(--ease-out, ease) both; transform-origin: top; }
+.pfind-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+.pfind-row:last-child { border-bottom: none; }
+.pfind-row.is-mine { box-shadow: inset 3px 0 0 var(--accent); }
+.pfind-pos { font-size: 0.68rem; font-weight: 700; color: #0d1018; padding: 2px 5px; border-radius: 3px; }
+.pfind-who { display: flex; flex-direction: column; min-width: 0; }
+.pfind-name { font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pfind-meta { font-size: 0.74rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pfind-val { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
+.pfind-actions { display: flex; gap: 4px; }
+.pfind-btn { font-size: 0.74rem; font-weight: 600; padding: 5px 9px; border-radius: var(--radius-sm); background: var(--surface2); border: 1px solid var(--border); white-space: nowrap; transition: border-color 0.15s, color 0.15s; }
+.pfind-btn:hover { border-color: var(--accent); color: var(--accent); }
+.pfind-btn-go { background: var(--accent); color: #0d1018; border-color: var(--accent); }
+.pfind-btn-go:hover { color: #0d1018; filter: brightness(1.08); }
+.pfind-empty { padding: 12px; color: var(--text-muted); font-size: 0.85rem; }
+@media (max-width: 600px) {
+  .pfind-row { grid-template-columns: auto 1fr auto; }
+  .pfind-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .pfind-kbd { display: none; }
+}
