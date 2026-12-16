@@ -4,6 +4,8 @@ import { api } from '../api/client'
 import TeamCard from '../components/TeamCard'
 import TradeFeed from '../components/TradeFeed'
 import TradeLeaderboard from '../components/TradeLeaderboard'
+import SinceLastVisit from '../components/SinceLastVisit'
+import { compareToLastVisit } from '../utils/leagueSnapshot'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { saveRecentLeague } from '../utils/recentLeagues'
 
@@ -18,6 +20,8 @@ export default function LeagueDashboard() {
   const [trades, setTrades] = useState(null)
   const [tradesLoading, setTradesLoading] = useState(false)
   const [tradesError, setTradesError] = useState(null)
+  const [diff, setDiff] = useState(null)
+  const [diffHidden, setDiffHidden] = useState(false)
 
   useEffect(() => {
     setLoading(true)
@@ -74,6 +78,11 @@ export default function LeagueDashboard() {
       setSyncing(false)
     }
   }
+
+  // Compare with the values saved on the last visit (once per loaded league).
+  useEffect(() => {
+    if (data?.teams?.length) setDiff(compareToLastVisit(leagueId, data.teams))
+  }, [data, leagueId])
 
   const hasSeasonData = (data?.teams ?? []).some((t) => (t.wins || 0) + (t.losses || 0) > 0)
   const maxValue = data ? Math.max(...data.teams.map((t) => t.total_value || 0), 1) : 1
@@ -151,6 +160,8 @@ export default function LeagueDashboard() {
         </div>
       </div>
 
+      {!diffHidden && <SinceLastVisit diff={diff} teams={data.teams} onDismiss={() => setDiffHidden(true)} />}
+
       <div className="rank-mode-toggle">
           <button
             className={`rank-mode-btn${rankMode === 'dynasty' ? ' active' : ''}`}
@@ -203,6 +214,7 @@ export default function LeagueDashboard() {
               leagueId={leagueId}
               rankMode={rankMode}
               hasSeasonData={hasSeasonData}
+              valueDelta={rankMode === 'dynasty' ? diff?.teamDelta?.[team.roster_id] : undefined}
             />
           ))}
         </div>
