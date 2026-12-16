@@ -1,9 +1,10 @@
 import { useEffect, useState, useMemo } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import TeamCard from '../components/TeamCard'
 import TradeFeed from '../components/TradeFeed'
 import TradeLeaderboard from '../components/TradeLeaderboard'
+import NeedsMap from '../components/NeedsMap'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { saveRecentLeague } from '../utils/recentLeagues'
 
@@ -14,7 +15,12 @@ export default function LeagueDashboard() {
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [error, setError] = useState(null)
-  const [rankMode, setRankMode] = useState('dynasty') // 'dynasty' | 'season' | 'trades'
+  const [searchParams] = useSearchParams()
+  // ?view=needs (etc.) opens a tab directly, so the needs map can be linked.
+  const [rankMode, setRankMode] = useState(() => {
+    const v = searchParams.get('view')
+    return ['dynasty', 'season', 'needs', 'trades', 'leaderboard'].includes(v) ? v : 'dynasty'
+  }) // 'dynasty' | 'season' | 'needs' | 'trades' | 'leaderboard'
   const [trades, setTrades] = useState(null)
   const [tradesLoading, setTradesLoading] = useState(false)
   const [tradesError, setTradesError] = useState(null)
@@ -165,6 +171,12 @@ export default function LeagueDashboard() {
             {data.season} Standings
           </button>
           <button
+            className={`rank-mode-btn${rankMode === 'needs' ? ' active' : ''}`}
+            onClick={() => setRankMode('needs')}
+          >
+            Needs Map
+          </button>
+          <button
             className={`rank-mode-btn${rankMode === 'trades' ? ' active' : ''}`}
             onClick={() => setRankMode('trades')}
           >
@@ -178,7 +190,9 @@ export default function LeagueDashboard() {
           </button>
         </div>
 
-      {rankMode === 'trades' ? (
+      {rankMode === 'needs' ? (
+        <NeedsMap teams={data.teams} leagueId={leagueId} />
+      ) : rankMode === 'trades' ? (
         <TradeFeed
           trades={trades}
           loading={tradesLoading}

@@ -3898,3 +3898,43 @@ img { display: block; }
   .search-expand, .search-expand > input { transition: none !important; }
   .toggle-switch:active .toggle-knob { scale: 1 1; }
 }
+
+/* ── Needs map ─────────────────────────────────────────────────────────── */
+.needs-map { display: flex; flex-direction: column; gap: 14px; }
+.needs-map-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.needs-map-sub { color: var(--text-muted); font-size: 0.82rem; margin-top: 2px; }
+.needs-me { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.needs-me select { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 8px; font-size: 0.85rem; text-transform: none; letter-spacing: 0; }
+.needs-partners { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.needs-partners-title { font-size: 0.78rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+.needs-partner { display: grid; grid-template-columns: minmax(90px, 160px) 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface2); font-size: 0.85rem; transition: background 0.15s; }
+.needs-partner:hover { background: var(--border); }
+.needs-partner-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needs-partner-why { color: var(--text-muted); }
+.needs-partner-why b { color: var(--text); }
+.needs-partner-go { color: var(--accent); font-weight: 600; font-size: 0.8rem; white-space: nowrap; }
+.needs-partner-empty { color: var(--text-muted); font-size: 0.85rem; }
+.needs-grid { display: flex; flex-direction: column; gap: 4px; }
+.needs-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, minmax(52px, 72px)); gap: 4px; align-items: stretch; border-radius: var(--radius-sm); }
+.needs-row:not(.needs-row-head):hover .needs-team-cell { background: var(--surface2); }
+.needs-row.is-me .needs-team-cell { box-shadow: inset 3px 0 0 var(--accent); }
+.needs-row-head { position: sticky; top: 0; z-index: 1; background: var(--bg); padding-bottom: 2px; }
+.needs-team-cell { display: flex; flex-direction: column; justify-content: center; padding: 6px 10px; background: var(--surface); border-radius: var(--radius-sm); min-width: 0; font-size: 0.75rem; color: var(--text-muted); }
+.needs-row-head .needs-team-cell { background: none; text-transform: uppercase; letter-spacing: 0.05em; }
+.needs-team-name { color: var(--text); font-weight: 600; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needs-team-window { font-size: 0.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needs-pos-head { font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 0; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.needs-pos-head.on, .needs-pos-head:hover { color: var(--accent); border-color: var(--accent); }
+.needs-cell { display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); font-weight: 700; font-size: 0.9rem; font-variant-numeric: tabular-nums; background: var(--surface); transition: transform 0.15s var(--ease-out, ease); }
+.needs-cell.on { outline: 2px solid rgba(255,255,255,0.35); outline-offset: -2px; }
+.needs-row:hover .needs-cell { transform: scale(1.04); }
+.needs-legend { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-muted); }
+.needs-legend-swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-left: 8px; }
+@media (max-width: 600px) {
+  .needs-partner { grid-template-columns: 1fr auto; }
+  .needs-partner-why { grid-column: 1 / -1; grid-row: 2; }
+  .needs-row { grid-template-columns: minmax(0, 1fr) repeat(4, 46px); }
+  .needs-team-cell { padding: 6px 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .needs-row:hover .needs-cell { transform: none; } }
+@media (max-width: 600px) { .dashboard .rank-mode-toggle .rank-mode-btn { flex-basis: 30%; } }
