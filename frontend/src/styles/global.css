@@ -3898,3 +3898,26 @@ img { display: block; }
   .search-expand, .search-expand > input { transition: none !important; }
   .toggle-switch:active .toggle-knob { scale: 1 1; }
 }
+
+/* ── Trade targets ─────────────────────────────────────────────────────── */
+.star-btn { background: none; border: none; cursor: pointer; font-size: 1rem; line-height: 1; padding: 2px 4px; color: var(--text-muted); flex-shrink: 0; border-radius: 4px; transition: color 0.15s; }
+.star-btn:hover { color: #f5c542; }
+.star-btn.on { color: #f5c542; }
+.star-btn[data-pop="0"].on { animation: star-pop-a 0.35s var(--ease-spring, ease); }
+.star-btn[data-pop="1"].on { animation: star-pop-b 0.35s var(--ease-spring, ease); }
+@keyframes star-pop-a { 0% { scale: 0.6; } 60% { scale: 1.35; } 100% { scale: 1; } }
+@keyframes star-pop-b { 0% { scale: 0.6; } 60% { scale: 1.35; } 100% { scale: 1; } }
+.chip-target { color: #f5c542; font-size: 0.8rem; margin-left: -2px; }
+.player-chip.chip-targeted { box-shadow: inset 0 0 0 1px rgba(245,197,66,0.55); }
+.targets-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; }
+.targets-strip-label { font-size: 0.74rem; font-weight: 700; color: #f5c542; text-transform: uppercase; letter-spacing: 0.05em; margin-right: 4px; }
+.target-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 0.82rem; }
+.target-chip-name { background: none; border: none; color: var(--text); font: inherit; cursor: pointer; padding: 0; }
+.target-chip-name:hover { color: var(--accent); }
+.target-chip-count { font-size: 0.7rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.target-chip-count.has { color: #f5c542; font-weight: 700; }
+.target-chip-x { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.75rem; padding: 2px 6px; border-radius: 999px; }
+.target-chip-x:hover { background: var(--border); color: var(--text); }
+.targets-empty { font-size: 0.82rem; color: var(--text-muted); }
+.trade-filter-btn.targets-btn.active { background: rgba(245,197,66,0.16); border-color: #f5c542; color: #f5c542; }
+@media (prefers-reduced-motion: reduce) { .star-btn.on { animation: none !important; } }

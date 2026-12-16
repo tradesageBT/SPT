@@ -20,15 +20,16 @@ function avgAge(players) {
   return ages.length ? ages.reduce((s, a) => s + a, 0) / ages.length : null
 }
 
-function PlayerChip({ player, highlighted }) {
+function PlayerChip({ player, highlighted, targeted }) {
   const isStarter = player.is_starter
   const isPick = player.position === 'PK'
   return (
-    <div className={`player-chip${highlighted ? ' chip-highlighted' : ''}`}>
+    <div className={`player-chip${highlighted ? ' chip-highlighted' : ''}${targeted ? ' chip-targeted' : ''}`}>
       <span className="chip-pos" style={{ background: POS_COLOR[player.position] || '#666' }}>
         {player.position || '?'}
       </span>
       <span className="chip-name">{player.name}</span>
+      {targeted && <span className="chip-target" title="On your targets list">★</span>}
       {!isPick && (
         <span className={`chip-role ${isStarter ? 'chip-role-s' : 'chip-role-b'}`}>
           {isStarter ? 'S' : 'B'}
@@ -80,7 +81,7 @@ function LineupSummary({ breakdown }) {
   return <div className="lineup-summary">{parts}</div>
 }
 
-export default function TradeCard({ trade, isRedraft = false, leagueId, highlightId, basePath = 'league' }) {
+export default function TradeCard({ trade, isRedraft = false, leagueId, highlightId, targetIds, basePath = 'league' }) {
   const delta = trade.value_delta
   const fairness = delta < 200 ? '✓ Fair' : delta < 500 ? '~ Close' : '⚠ Lopsided'
   const fairnessClass = delta < 200 ? 'fair' : delta < 500 ? 'close' : 'lopsided'
@@ -121,7 +122,7 @@ export default function TradeCard({ trade, isRedraft = false, leagueId, highligh
           <div className="trade-gives-label">gives</div>
           <div className="trade-players">
             {trade.a_gives.map((p, i) => (
-              <PlayerChip key={i} player={p} highlighted={highlightId && p.sleeper_id === highlightId} />
+              <PlayerChip key={i} player={p} highlighted={highlightId && p.sleeper_id === highlightId} targeted={!!targetIds?.[p.sleeper_id]} />
             ))}
           </div>
           <div className="trade-total">
@@ -160,7 +161,7 @@ export default function TradeCard({ trade, isRedraft = false, leagueId, highligh
           <div className="trade-gives-label">gives</div>
           <div className="trade-players">
             {trade.b_gives.map((p, i) => (
-              <PlayerChip key={i} player={p} highlighted={highlightId && p.sleeper_id === highlightId} />
+              <PlayerChip key={i} player={p} highlighted={highlightId && p.sleeper_id === highlightId} targeted={!!targetIds?.[p.sleeper_id]} />
             ))}
           </div>
           <div className="trade-total">
