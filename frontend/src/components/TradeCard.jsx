@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { contentionClass } from '../utils/contention'
+import ShareTradeButton from './ShareTradeButton'
+import { fromIdea } from '../utils/tradeImage'
 
 const fmt = (n) => n?.toLocaleString() ?? '—'
 const fmtDelta = (n) => (n >= 0 ? '+' : '') + n?.toLocaleString()
@@ -182,7 +184,8 @@ export default function TradeCard({ trade, isRedraft = false, leagueId, highligh
       </div>
 
       <div className="trade-footer">
-        Asset delta: <strong>{fmt(delta)}</strong>
+        <span>Asset delta: <strong>{fmt(delta)}</strong></span>
+        <ShareTradeButton build={() => fromIdea(trade, isRedraft)} />
       </div>
     </div>
   )

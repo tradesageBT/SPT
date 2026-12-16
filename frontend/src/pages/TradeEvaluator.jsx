@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { api } from '../api/client'
+import ShareTradeButton from '../components/ShareTradeButton'
 
 const ROUND_LABEL = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th' }
 const POS_COLOR = { QB: '#e05c5c', RB: '#5cb8e0', WR: '#01d9ac', TE: '#e0a45c', PK: '#888' }
@@ -556,6 +557,24 @@ export default function TradeEvaluator() {
       {!evalLoading && analysis && (
         <div ref={analysisRef}>
         <AnalysisPanel analysis={analysis} sideA={sideA} sideB={sideB} />
+        <div className="eval-share-row">
+          <ShareTradeButton label="Share this trade" build={() => {
+            const d = analysis.value_delta
+            const verdict = analysis.is_win_win ? 'Win-Win'
+              : analysis.winner === 'a' ? `${analysis.team_a_name} wins`
+              : analysis.winner === 'b' ? `${analysis.team_b_name} wins` : 'About even'
+            return {
+              title: 'Trade check',
+              verdict,
+              verdictTone: analysis.is_win_win || d < 200 ? 'good' : d < 500 ? 'warn' : 'bad',
+              delta: d,
+              sides: [
+                { team: analysis.team_a_name, assets: sideA },
+                { team: analysis.team_b_name, assets: sideB },
+              ],
+            }
+          }} />
+        </div>
         </div>
       )}
 

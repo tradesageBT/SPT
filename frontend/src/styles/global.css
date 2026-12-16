@@ -3898,3 +3898,15 @@ img { display: block; }
   .search-expand, .search-expand > input { transition: none !important; }
   .toggle-switch:active .toggle-knob { scale: 1 1; }
 }
+
+/* ── Share a trade ─────────────────────────────────────────────────────── */
+.share-trade-btn { display: inline-flex; align-items: center; gap: 5px; background: none; border: 1px solid var(--border); color: var(--text-muted); border-radius: var(--radius-sm); font: inherit; font-size: 0.76rem; font-weight: 600; padding: 4px 9px; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.share-trade-btn:hover { color: var(--accent); border-color: var(--accent); }
+.trade-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.share-sheet { max-width: 640px; }
+.share-sheet-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 4px; }
+.share-sheet-img { width: 100%; border-radius: 12px; border: 1px solid var(--border); display: block; min-height: 240px; background: var(--surface2); }
+img.share-sheet-img { min-height: 0; }
+.share-sheet-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.share-sheet-msg { font-size: 0.82rem; color: var(--accent); text-align: right; }
+.eval-share-row { display: flex; justify-content: flex-end; margin-top: 10px; }
